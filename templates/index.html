@@ -1,0 +1,276 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <title>Sistema de Control Médico Multiusuario</title>
+</head>
+<body bgcolor="#f0f4f8">
+<font face="Arial, Helvetica, sans-serif">
+<center>
+
+    {% if not logueado %}
+    <br><br><br><br>
+    <table border="1" cellpadding="30" bgcolor="#ffffff" width="360" style="border-collapse: collapse; border-color: #cccccc; box-shadow: 0px 4px 10px rgba(0,0,0,0.1);">
+        <tr>
+            <td align="center">
+                <font size="6">🏥</font>
+                <h2>Iniciar Sesión</h2>
+                <br>
+                <form action="/login" method="POST">
+                    <table border="0" width="100%">
+                        <tr>
+                            <td>
+                                <label><font size="2"><b>Usuario técnico:</b></font></label><br>
+                                <input type="text" name="usuario" style="width: 93%; padding: 8px;" required><br><br>
+                            </td>
+                        </tr>
+                        <tr>
+                            <td>
+                                <label><font size="2"><b>Contraseña:</b></font></label><br>
+                                <input type="password" name="clave" style="width: 93%; padding: 8px;" required><br><br>
+                            </td>
+                        </tr>
+                    </table>
+                    <br>
+                    <input type="submit" value="Siguiente" style="width: 100%; padding: 10px; background-color: #1a73e8; color: white; border: none; font-weight: bold; cursor: pointer;">
+                </form>
+                <br><br>
+                <hr color="#eeeeee">
+                <br>
+                <p><font size="2">¿Nuevo en el sistema? <a href="#" onclick="abrirModal(); return false;"><font color="#1a73e8"><b>Crear cuenta</b></font></a></font></p>
+            </td>
+        </tr>
+    </table>
+
+    <dialog id="modalRegistro" style="border: 1px solid #ccc; padding: 25px; width: 350px;">
+        <table border="0" width="100%">
+            <tr>
+                <td><h3>📝 Registro de Administrador</h3></td>
+                <td align="right"><button onclick="cerrarModal()" style="cursor: pointer; font-weight: bold;">X</button></td>
+            </tr>
+        </table>
+        <hr><br>
+        <form action="/registrar_doctor" method="POST">
+            <label>Nombre Completo:</label><br>
+            <input type="text" name="nombre" style="width: 93%; padding: 6px;" required><br><br>
+            <label>Usuario:</label><br>
+            <input type="text" name="usuario" style="width: 93%; padding: 6px;" required><br><br>
+            <label>Contraseña:</label><br>
+            <input type="password" name="clave" style="width: 93%; padding: 6px;" required><br><br>
+            <input type="submit" value="Confirmar Registro" style="width: 100%; padding: 8px; background-color: #28a745; color: white; border: none; font-weight: bold;">
+        </form>
+    </dialog>
+
+    <script>
+        var miModal = document.getElementById("modalRegistro");
+        function abrirModal() { miModal.showModal(); }
+        function cerrarModal() { miModal.close(); }
+    </script>
+    {% endif %}
+
+
+    {% if logueado %}
+    <br>
+    <table border="0" width="90%">
+        <tr>
+            <td><h2>👨‍⚕️ Panel de Control: {{ nombre_doctor }}</h2></td>
+            <td align="right"><a href="/logout"><b>[Cerrar Sesión]</b></a></td>
+        </tr>
+    </table>
+    <hr><br>
+
+    <table border="0" cellpadding="10" cellspacing="0" width="95%">
+        <tr>
+            <td valign="top" width="35%">
+                
+                <table border="1" cellpadding="15" bgcolor="#ffffff" width="100%" style="border-collapse: collapse; border-color: #cccccc;">
+                    <tr bgcolor="#f9f9f9">
+                        <td><h3>1️⃣ Registrar Nuevo Paciente (DPI)</h3></td>
+                    </tr>
+                    <tr>
+                        <td>
+                            <form action="/registrar_paciente_puro" method="POST">
+                                <label><b>No. de DPI del Paciente:</b></label><br>
+                                <input type="text" name="dpi" style="width: 95%; padding: 5px;" placeholder="Ej: 2514189630101" required><br><br>
+                                
+                                <label><b>Nombre del Paciente:</b></label><br>
+                                <input type="text" name="nombre_paciente" style="width: 95%; padding: 5px;" placeholder="Ej: Abuelita María" required><br><br>
+                                
+                                <label><b>📱 Telegram Chat ID:</b></label><br>
+                                <input type="text" name="chat_id" style="width: 95%; padding: 5px;" required><br><br>
+                                
+                                <input type="submit" value="Guardar Registro Clínico">
+                            </form>
+                        </td>
+                    </tr>
+                </table>
+                
+                <br>
+
+                <table border="1" cellpadding="15" bgcolor="#ffffff" width="100%" style="border-collapse: collapse; border-color: #cccccc;">
+                    <tr bgcolor="#e8f0fe" id="encabezadoFormulario">
+                        <td><h3>2️⃣ Programar Nueva Receta</h3></td>
+                    </tr>
+                    <tr>
+                        <td>
+                            <form id="formReceta" action="/asignar_receta" method="POST">
+                                <input type="hidden" id="receta_id" name="receta_id" value="">
+
+                                <div id="contenedorSelectorPaciente">
+                                    <label><b>Seleccionar Paciente por DPI:</b></label><br>
+                                    <select id="paciente_dpi" name="paciente_dpi" style="width: 98%; padding: 6px;" required>
+                                        <option value="">-- Selecciona el DPI del paciente --</option>
+                                        {{ opciones_pacientes | safe }}
+                                    </select><br><br>
+                                </div>
+                                
+                                <label><b>Medicamento:</b></label><br>
+                                <input type="text" id="medicamento" name="medicamento" style="width: 95%; padding: 5px;" required><br><br>
+                                
+                                <label><b>Dosis / Instrucción:</b></label><br>
+                                <input type="text" id="dosis" name="dosis" style="width: 95%; padding: 5px;" required><br><br>
+                                
+                                <table border="0" width="100%">
+                                    <tr>
+                                        <td>
+                                            <label><b>⏰ Hora Alerta:</b></label><br>
+                                            <input type="time" id="hora_alerta" name="hora_alerta" required>
+                                        </td>
+                                        <td>
+                                            <label><b>⏳ Duración:</b></label><br>
+                                            <input type="number" id="duracion_dias" name="duracion_dias" min="1" max="90" style="width: 60px; padding: 3px;" required> <b>días</b>
+                                        </td>
+                                    </tr>
+                                </table>
+                                <br><br>
+                                
+                                <input type="submit" id="botonEnviarForm" value="Guardar y Programar" style="width: 100%; padding: 8px; background-color: #28a745; color: white; border: none; font-weight: bold; cursor: pointer;">
+                                <br><br>
+                                <button type="button" id="botonCancelarEdicion" onclick="resetearFormulario()" style="width: 100%; padding: 5px; display: none; cursor: pointer;">❌ Cancelar Edición</button>
+                            </form>
+                        </td>
+                    </tr>
+                </table>
+            </td>
+
+            <td width="3%"></td>
+
+            <td valign="top" width="62%">
+                
+                <table border="1" width="100%" cellpadding="10" bgcolor="#ffffff" style="border-collapse: collapse; border-color: #cccccc;">
+                    <tr>
+                        <td>
+                            <b>🔍 Consulta por Nombre o DPI Completo:</b><br><br>
+                            <input type="text" id="cajaBusqueda" onkeyup="filtrarTabla()" placeholder="Escribe el nombre o el número de DPI..." style="width: 97%; padding: 8px; font-size: 14px;">
+                            <br><br>
+                            <font size="2" color="#666666"><b>Filtrado rápido por paciente registrado:</b></font><br>
+                            <select id="filtroRapidoPaciente" onchange="filtrarPorListaDesplegable()" style="padding: 4px; margin-top: 5px;">
+                                <option value="TODOS">-- Mostrar TODOS los pacientes --</option>
+                                {{ opciones_pacientes | safe }}
+                            </select>
+                        </td>
+                    </tr>
+                </table>
+                <br>
+
+                <table border="1" cellpadding="10" cellspacing="0" width="100%" bgcolor="#ffffff" style="border-collapse: collapse; border-color: #cccccc;">
+                    <thead>
+                        <tr bgcolor="#1a73e8">
+                            <th><font color="white">Documento DPI</font></th>
+                            <th><font color="white">Paciente / Abuelo</font></th>
+                            <th><font color="white">Medicamento</font></th>
+                            <th><font color="white">Dosis Clínica</font></th>
+                            <th><font color="white">Hora</font></th>
+                            <th><font color="white">Inicio</font></th>
+                            <th><font color="white">Vigencia</font></th>
+                            <th><font color="white">Acción</font></th>
+                        </tr>
+                    </thead>
+                    <tbody id="cuerpoTabla">
+                        {{ tabla_pacientes | safe }}
+                    </tbody>
+                </table>
+            </td>
+        </tr>
+    </table>
+
+    <script>
+        function filtrarTabla() {
+            document.getElementById("filtroRapidoPaciente").value = "TODOS";
+            var input = document.getElementById("cajaBusqueda");
+            var filtro = input.value.toLowerCase().trim();
+            var filas = document.getElementsByClassName("fila-paciente");
+            
+            for (var i = 0; i < filas.length; i++) {
+                var textoFila = filas[i].getAttribute("data-buscar").toLowerCase();
+                if (filtro === "" || textoFila.indexOf(filtro) > -1) {
+                    filas[i].style.display = "";
+                } else {
+                    filas[i].style.display = "none";
+                }
+            }
+        }
+
+        function filtrarPorListaDesplegable() {
+            document.getElementById("cajaBusqueda").value = "";
+            var selector = document.getElementById("filtroRapidoPaciente");
+            var idSeleccionado = selector.value;
+            var filas = document.getElementsByClassName("fila-paciente");
+            
+            for (var i = 0; i < filas.length; i++) {
+                var idFila = filas[i].getAttribute("data-paciente-id");
+                if (idSeleccionado === "TODOS" || idFila === idSeleccionado) {
+                    filas[i].style.display = "";
+                } else {
+                    filas[i].style.display = "none";
+                }
+            }
+        }
+
+        function cargarEdicion(id, medicamento, dosis, hora, duracion) {
+            document.getElementById("formReceta").action = "/actualizar_receta";
+            document.getElementById("encabezadoFormulario").style.backgroundColor = "#fff3cd";
+            document.getElementById("encabezadoFormulario").innerHTML = "<td><h3>✏️ Modificando Receta Existente</h3></td>";
+            
+            document.getElementById("receta_id").value = id;
+            document.getElementById("medicamento").value = medicamento;
+            document.getElementById("dosis").value = dosis;
+            document.getElementById("hora_alerta").value = hora;
+            document.getElementById("duracion_dias").value = duracion;
+            
+            document.getElementById("contenedorSelectorPaciente").style.display = "none";
+            document.getElementById("paciente_dpi").required = false;
+            
+            document.getElementById("botonEnviarForm").value = "Aplicar Cambios Clínicos";
+            document.getElementById("botonEnviarForm").style.backgroundColor = "#ffc107";
+            document.getElementById("botonEnviarForm").style.color = "#000000";
+            document.getElementById("botonCancelarEdicion").style.display = "block";
+        }
+
+        function resetearFormulario() {
+            document.getElementById("formReceta").action = "/asignar_receta";
+            document.getElementById("encabezadoFormulario").style.backgroundColor = "#e8f0fe";
+            document.getElementById("encabezadoFormulario").innerHTML = "<td><h3>2️⃣ Programar Nueva Receta</h3></td>";
+            
+            document.getElementById("receta_id").value = "";
+            document.getElementById("medicamento").value = "";
+            document.getElementById("dosis").value = "";
+            document.getElementById("hora_alerta").value = "";
+            document.getElementById("duracion_dias").value = "";
+            
+            document.getElementById("contenedorSelectorPaciente").style.display = "block";
+            document.getElementById("paciente_dpi").value = "";
+            document.getElementById("paciente_dpi").required = true;
+            
+            document.getElementById("botonEnviarForm").value = "Guardar y Programar";
+            document.getElementById("botonEnviarForm").style.backgroundColor = "#28a745";
+            document.getElementById("botonEnviarForm").style.color = "#ffffff";
+            document.getElementById("botonCancelarEdicion").style.display = "none";
+        }
+    </script>
+    {% endif %}
+
+</center>
+</font>
+</body>
+</html>
